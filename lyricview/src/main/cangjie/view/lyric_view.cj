@@ -182,12 +182,7 @@ public class LyricView {
         this.loadTimeout?.cancel()
         this.isLoadingData = true
         this.loadData(lyric)
-        this.loadTimeout = Timer.once(
-            300 * Duration.millisecond,
-            {
-                => this.isLoadingData = false
-            }
-        )
+        this.isLoadingData = false
     }
 
     private func getLyricsContent(lyricLine: LyricLine): String {

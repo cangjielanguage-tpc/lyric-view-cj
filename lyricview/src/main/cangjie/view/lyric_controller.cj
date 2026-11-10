@@ -26,7 +26,6 @@ public class LyricController {
     private var isBold: Bool = true
     private var emptyHint: String = "--"
     private var alignMode: AlignMode = AlignMode.Center
-    @State
     var mediaPositionT: Int64 = 0
 
     private var timerInstance: ?Timer = None

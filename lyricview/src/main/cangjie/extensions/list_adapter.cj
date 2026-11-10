@@ -38,7 +38,7 @@ public class LyricLineDataSource <: IDataSource<LyricLine> {
     }
 
     public func addData(data: LyricLine, autoFlush!: Bool = true): Unit {
-        return data_.add(data)
+        data_.add(data)
         if (autoFlush) {
             this.notifyDataAdd(this.data_.size - 1)
         }
@@ -81,8 +81,10 @@ public class LyricLineDataSource <: IDataSource<LyricLine> {
     }
 
     public func notifyDataAdd(index: Int64): Unit {
-        let listener: DataChangeListener = listenerOp.getOrThrow()
-        listener.onDataAdd(index)
+        if (!listenerOp.isNone()) {
+            let listener: DataChangeListener = listenerOp.getOrThrow()
+            listener.onDataAdd(index)
+        }
     }
 
     public func notifyDataDelete(index: Int64): Unit {
