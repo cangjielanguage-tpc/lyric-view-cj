@@ -26,11 +26,14 @@ public class LyricController {
     private var isBold: Bool = true
     private var emptyHint: String = "--"
     private var alignMode: AlignMode = AlignMode.Center
-    var mediaPositionT: Int64 = 0
+    private var mediaPositionT: AtomicInt64 = AtomicInt64(0)
 
     private var timerInstance: ?Timer = None
+    private let timerMutex = Mutex()
+    private let lyricMutex = Mutex()
+    private let scrollGeneration: AtomicInt64 = AtomicInt64(0)
 
-    var emptyDuration: Int64 = 60 * 1000
+    private var emptyDuration: Int64 = 60 * 1000
 
     /**
      *  Listener to observe the lyric data set changed.
@@ -57,10 +60,12 @@ public class LyricController {
     /**
      * Set the lyric datasource.
      * @param lyric The lyric datasource.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setLyric(lyric: ?Lyric): LyricController {
+        this.lyricMutex.lock()
         this.lyric = lyric
+        this.lyricMutex.unlock()
         this.onDataChangedListener(lyric)
         return this
     }
@@ -70,13 +75,15 @@ public class LyricController {
      * @returns The lyric datasource.
      */
     public func getLyric(): ?Lyric {
-        return this.lyric
+        this.lyricMutex.lock()
+        let currentLyric = this.lyric
+        this.lyricMutex.unlock()
+        return currentLyric
     }
 
     /**
-     * Set the color of normal lyric text. The default color is 0xff929292.
      * @param color The color of normal lyric text.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setTextColor(color: Color): LyricController {
         this.textColor = color
@@ -93,12 +100,16 @@ public class LyricController {
     }
 
     /**
-     * Set the text size(vp) of normal lyric. The default size is 48px.
+     * Set the text size(vp) of normal lyric.
      * @param textSize The text size of normal lyric.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setTextSize(textSize: Float64): LyricController {
-        this.textSize = textSize
+        if (textSize <= 0.0) {
+            this.textSize = DEFAULT_TEXT_SIZE
+        } else {
+            this.textSize = textSize
+        }
         this.onInvalidated(true)
         return this
     }
@@ -112,9 +123,9 @@ public class LyricController {
     }
 
     /**
-     * Set the color of focused lyric text. The default color is Black.
+     * Set the color of focused lyric text.
      * @param color The color of focused lyric text.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setHighlightColor(color: Color): LyricController {
         this.highlightColor = color
@@ -131,14 +142,15 @@ public class LyricController {
     }
 
     /**
-     * Set the scale of focused lyric. The default scale is 1.2f.
+     * Set the scale of focused lyric.
      * @param scale The scale of focused lyric.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setHighlightScale(scale: Float32): LyricController {
-        this.highlightScale = scale
-        if(scale < 0.0){
-            this.highlightScale = 1.3
+        if (scale <= 0.0) {
+            this.highlightScale = DEFAULT_HIGHLIGHT_SCALE
+        } else {
+            this.highlightScale = scale
         }
         this.onInvalidated(true)
         return this
@@ -155,7 +167,7 @@ public class LyricController {
     /**
      * Set is bold or not for the focused lyric. Default is true.
      * @param bold True to set text bold style, false to set normal style.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setHighlightBold(isBold: Bool): LyricController {
         this.isBold = isBold
@@ -172,14 +184,15 @@ public class LyricController {
     }
 
     /**
-     * Set the line space(vp) between two lyric lines. The default line space is 16px.
+     * Set the line space(vp) between two lyric lines.
      * @param lineSpace The line space between two lyric lines.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setLineSpace(lineSpace: Float64): LyricController {
-        this.lineSpace = lineSpace
-        if(lineSpace < 0.0){
-            this.lineSpace = 16.0
+        if (lineSpace < 0.0) {
+            this.lineSpace = DEFAULT_LINE_SPACE
+        } else {
+            this.lineSpace = lineSpace
         }
         this.onInvalidated(true)
         return this
@@ -194,9 +207,9 @@ public class LyricController {
     }
 
     /**
-     * Set the duration of translate animation. The default duration is 500ms.
+     * Set the duration of translate animation.
      * @param duration The duration of translate animation.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setAnimationDuration(duration: Int32): LyricController {
         this.animDuration = duration
@@ -212,10 +225,9 @@ public class LyricController {
     }
 
     /**
-     * Set the size of lyric lines to draw out of top and bottom, the result is min of cacheSize and the lyric lines.
-     * The default cache size is 2.
+     * Set the size of lyric lines to draw out of top and bottom.
      * @param cacheSize The size of lyric lines to draw out of top and bottom.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setCacheSize(cacheSize: Int32): LyricController {
         this.cacheSize = cacheSize
@@ -234,7 +246,7 @@ public class LyricController {
     /**
      * Set the hint text when is no lyric to display.
      * @param hint The hint text when is no lyric to display.
-     * @returns LyricConfig
+     * @returns LyricController
      */
     public func setEmptyHint(hint: String): LyricController {
         this.emptyHint = hint
@@ -252,8 +264,8 @@ public class LyricController {
 
     /**
      * Set the alignment of the lyric text to display from.
-     * @param align The value is "left" | "center", default is "left".
-     * @returns LyricConfig
+     * @param align The alignment mode.
+     * @returns LyricController
      */
     public func setAlignMode(align: AlignMode): LyricController {
         this.alignMode = align
@@ -272,25 +284,73 @@ public class LyricController {
     /**
      * Timer processing lyrics scrolling.
      */
-    public func lyricsScrolling(cbFn: (Int64) -> Unit):?Timer {
-        this.mediaPositionT = 0
-        this.timerInstance = Timer.repeat(Duration.Zero, 1 * Duration.second,
+    public func lyricsScrolling(cbFn: (Int64) -> Unit): ?Timer {
+        // Cancel the previous timer first to avoid multiple timers running concurrently.
+        this.cancelScrollingTimer()
+        this.mediaPositionT.store(0)
+        // Bump the generation counter so callbacks from a previous scroll session
+        // become stale and get ignored. AtomicInt64.fetchAdd returns the value
+        // BEFORE incrementing, so '+ 1' yields the exact new generation in one
+        let generation = this.scrollGeneration.fetchAdd(1) + 1
+        let timer: ?Timer = Timer.repeat(Duration.Zero, 1 * Duration.second,
             {
                 =>
                     launch {
-                        this.mediaPositionT += 1000
-                        updatePosition(this.mediaPositionT)
-                        let endDuration = if (this.lyric.isNone()) {
-                            this.emptyDuration
-                        } else {
-                            getLyric().getOrThrow().getLyricList()[getLyric().getOrThrow().getLyricList().size - 1].getBeginTime()
+                        if (this.scrollGeneration.load() == generation) {
+                            try {
+                                let position = this.mediaPositionT.fetchAdd(1000) + 1000
+                                updatePosition(position)
+                                let endDuration = this.getEndDuration()
+                                if (position >= endDuration + 1000) {
+                                    // End this scroll session only if no newer one has started,
+                                    // so a stale callback can never cancel a newer instance.
+                                    if (this.scrollGeneration.load() == generation) {
+                                        this.cancelScrollingTimer()
+                                    }
+                                }
+                                cbFn(position)
+                            } catch (e: Exception) {
+                                Hilog.error(0x000000, "lyric", "lyricsScrolling callback failed")
+                            }
                         }
-                        if (this.mediaPositionT >= endDuration + 1000) {
-                            this.timerInstance.getOrThrow().cancel()
-                        }
-                        cbFn(this.mediaPositionT)
                     }
             })
-        return this.timerInstance
+        this.timerMutex.lock()
+        this.timerInstance = timer
+        this.timerMutex.unlock()
+        return timer
+    }
+
+    /**
+     * Stop lyrics scrolling and release the timer. Call it when the view disappears.
+     */
+    public func stopScrolling(): Unit {
+        this.cancelScrollingTimer()
+    }
+
+    private func cancelScrollingTimer(): Unit {
+        this.timerMutex.lock()
+        let timerSnapshot = this.timerInstance
+        this.timerInstance = None
+        this.timerMutex.unlock()
+        if (let Some(t) <- timerSnapshot) {
+            t.cancel()
+        }
+    }
+
+    private func getEndDuration(): Int64 {
+        this.lyricMutex.lock()
+        let lyricSnapshot = this.lyric
+        this.lyricMutex.unlock()
+        match (lyricSnapshot) {
+            case Some(l) =>
+                let list = l.getLyricList()
+                if (list.size == 0) {
+                    return this.emptyDuration
+                }
+                return list[list.size - 1].getBeginTime()
+            case None =>
+                return this.emptyDuration
+        }
     }
 }

@@ -53,7 +53,10 @@ public class LyricLineDataSource <: IDataSource<LyricLine> {
 
     public func addDataList(list: Array<LyricLine>, autoFlush!: Bool = true): Unit {
         for(i in list) {
-            this.addData(i, autoFlush: autoFlush)
+            this.addData(i, autoFlush: false)
+        }
+        if (autoFlush) {
+            this.notifyDataReload()
         }
     }
 
@@ -65,14 +68,18 @@ public class LyricLineDataSource <: IDataSource<LyricLine> {
     }
 
     public func removeData(data: LyricLine, autoFlush!: Bool = true): Unit {
-        var index: Int64 = 0
+        if (this.data_.size <= 0) {
+            return
+        }
+        var index: Int64 = -1
         for(i in 0..data_.size) {
-            if(data_[i].toString() == data.toString()) {
+            if(data_[i].getBeginTime() == data.getBeginTime() && data_[i].getText() == data.getText()) {
                 index = i
+                break
             }
         }
 
-        if (index >= 0) {
+        if (index >= 0 && index < this.data_.size) {
             this.data_.remove(at: index)
             if (autoFlush) {
                 this.notifyDataDelete(index)
@@ -88,6 +95,9 @@ public class LyricLineDataSource <: IDataSource<LyricLine> {
     }
 
     public func notifyDataDelete(index: Int64): Unit {
+        if (listenerOp.isNone()) {
+            return
+        }
         let listener: DataChangeListener = listenerOp.getOrThrow()
         listener.onDataDelete(index)
     }

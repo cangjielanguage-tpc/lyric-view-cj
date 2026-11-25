@@ -16,7 +16,8 @@ import ohos.state_macro_manage.State
 import ohos.component.Stack
 import lyricview.extensions.LyricLineDataSource
 import ohos.state_macro_manage.Builder
-import ohos.system_date_time.SystemDateTime
+
+let LIST_ITEM_VERTICAL_PADDING: Int64 = 16
 
 @Component
 public class LyricView {
@@ -81,8 +82,6 @@ public class LyricView {
     var appResource: String = "";
     @State
     var mFromUserTouch = false
-    @State
-    var funcString: String = "";
 
     private func getTextAlign(alignMode: AlignMode): TextAlign {
         if (alignMode.toString() == AlignMode.Center.toString()) {
@@ -123,6 +122,7 @@ public class LyricView {
         if (!this.seekUiHideTimeout.isNone()) {
             this.seekUiHideTimeout.getOrThrow().cancel();
         }
+        this.controller.stopScrolling()
     }
 
     private func onInvalidatedListener(reLayout: Bool): Unit {
@@ -180,9 +180,7 @@ public class LyricView {
 
     private func onDataChangedListener(lyric: ?Lyric): Unit {
         this.loadTimeout?.cancel()
-        this.isLoadingData = true
         this.loadData(lyric)
-        this.isLoadingData = false
     }
 
     private func getLyricsContent(lyricLine: LyricLine): String {
@@ -203,77 +201,75 @@ public class LyricView {
     }
 
     @Builder
+    private func lyricLineItem(item: LyricLine, index: Int64) {
+        ListItem() {
+            Stack() {
+                Row() {
+                    if (this.seekUIStyle == 'listItem' && index == this.seekIndex && item.getText() != ""
+                        && this.enableSeek && this.isUserTouching) {
+                        Text(this.scrollDurationText).fontSize(this.textSize).fontColor(this.seekUIColor)
+                    }
+                    Text(getLyricsContent(item))
+                        .width(100.percent)
+                        .fontSize(this.textSize - 2.0)
+                        .textAlign(this.getTextAlign(this.alignMode))
+                        .scale(x: getHighlightScaleXY(index), y: getHighlightScaleXY(index),
+                            centerX: getCenterX(this.alignMode))
+                        .fontColor(
+                            if (index == this.currentIndex) {
+                                this.textHighlightColor
+                            } else {
+                                this.textColor
+                            })
+                        .fontWeight(
+                            if (index == this.currentIndex && this.isHighlightBold) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Normal
+                            })
+                        .animationStart(
+                            AnimateParam(
+                                duration: this.animDuration,
+                                curve: Curve.FastOutSlowIn,
+                                iterations: 1,
+                                playMode: PlayMode.Normal
+                            )
+                        )
+                        .animationEnd()
+                }
+            }.align(Alignment.End)
+        }
+            .padding(8)
+            .borderRadius(4)
+            .backgroundColor(
+                if (this.seekUIStyle == 'listItem' && index == this.seekIndex && item.getText() != ""
+                    && this.enableSeek && this.isUserTouching) {
+                    Color(0x80a9a9a9)
+                } else {
+                    Color.TRANSPARENT
+                })
+            .onClick(
+                {
+                    event => if (this.seekUIStyle == 'listItem' && index == this.seekIndex &&
+                        item.getText() != "") {
+                        if (this.seekIndex != -1 && this.seekIndex != this.currentIndex) {
+                            this.handleSeekAction();
+                        }
+                    }
+                }).id("onClick_listItem")
+    }
+
+    @Builder
     private func lyricListView() {
-        List(space: Int64(this.lineSpace) - 16, scroller: this.scroller) {
+        List(space: Int64(this.lineSpace) - LIST_ITEM_VERTICAL_PADDING, scroller: this.scroller) {
             LazyForEach(
                 this.listAdapter,
                 itemGeneratorFunc: {
-                    item: LyricLine, index: Int64 => ListItem() {
-                        Stack() {
-                            Row() {
-                                if (this.seekUIStyle == 'listItem' && index == this.seekIndex && item.getText() != ""
-                                    && this.enableSeek && this.isUserTouching) {
-                                    Text(this.scrollDurationText).fontSize(this.textSize).fontColor(this.seekUIColor)
-                                }
-                                Text(getLyricsContent(item))
-                                    .width(100.percent)
-                                    .fontSize(this.textSize - 2.0)
-                                    .textAlign(this.getTextAlign(this.alignMode))
-                                    .scale(x: getHighlightScaleXY(index), y: getHighlightScaleXY(index),
-                                        centerX: getCenterX(this.alignMode))
-                                    .fontColor(
-                                        if (index == this.currentIndex) {
-                                            this.textHighlightColor
-                                        } else {
-                                            this.textColor
-                                        })
-                                    .fontWeight(
-                                        if (index == this.currentIndex && this.isHighlightBold) {
-                                            FontWeight.Bold
-                                        } else {
-                                            FontWeight.Normal
-                                        })
-                                    .animationStart(
-                                        AnimateParam(
-                                            duration: this.animDuration,
-                                            curve: Curve.FastOutSlowIn,
-                                            iterations: 1,
-                                            playMode: PlayMode.Normal
-                                        )
-                                    )
-                                    .animationEnd()
-                            }
-                        }.align(Alignment.End)
-                    }
-                        .padding(8)
-                        .borderRadius(4)
-                        .backgroundColor(
-                            if (this.seekUIStyle == 'listItem' && index == this.seekIndex && item.getText() != ""
-                                && this.enableSeek && this.isUserTouching) {
-                                Color(0x80a9a9a9)
-                            } else {
-                                Color.TRANSPARENT
-                            })
-                        .onClick(
-                            {
-                                event => if (this.seekUIStyle == 'listItem' && index == this.seekIndex &&
-                                    item.getText() != "") {
-                                    if (this.seekIndex != -1 && this.seekIndex != this.currentIndex) {
-                                        this.handleSeekAction();
-                                    }
-                                }
-                            }).id("onClick_listItem")
+                    item: LyricLine, index: Int64 => this.lyricLineItem(item, index)
                 },
                 keyGeneratorFunc: {
                     item: LyricLine, index: Int64 =>
-                    let time = SystemDateTime.getCurrentTime()
-                    if (funcString == time.toString()) {
-                        funcString = (time + 1).toString()
-                    } else {
-                        funcString = time.toString()
-                    }
-                    item.getText() + '_' + index.toString() + '_' + item.getBeginTime().toString() + '_' +
-                        item.getNextTime().toString() + '_' + funcString;
+                    item.getText() + '_' + index.toString() + '_' + item.getBeginTime().toString()
                 }
             );
         }
@@ -304,16 +300,21 @@ public class LyricView {
                                 this.seekUiHideTimeout.getOrThrow().cancel();
                             }
                         case TouchType.Move => this.isUserTouching = true
-                        case TouchType.Up | TouchType.Cancel => this.seekUiHideTimeout = Timer.repeat(
-                            2000 * Duration.millisecond,
-                            2000 * Duration.millisecond,
-                            {
-                                =>
-                                this.seekIndex = -1
-                                this.isUserTouching = false
-                                this.animateToIndex(this.currentIndex)
+                        case TouchType.Up | TouchType.Cancel =>
+                            // Cancel the old timer first, then hide the seek UI exactly once.
+                            if (let Some(oldTimer) <- this.seekUiHideTimeout) {
+                                oldTimer.cancel()
                             }
-                        )
+                            this.seekUiHideTimeout = Timer.once(
+                                2000 * Duration.millisecond,
+                                {
+                                    =>
+                                    this.seekUiHideTimeout = None
+                                    this.seekIndex = -1
+                                    this.isUserTouching = false
+                                    this.animateToIndex(this.currentIndex)
+                                }
+                            )
                         case _ => Hilog.info(0x000001, "-----TouchType.Unknown", "-----TouchType.Unknown")
                     }
                 }).id("onTouch_event")
@@ -353,7 +354,15 @@ public class LyricView {
                     this.h = (px2vp(new.height.px)??new.height.px).value
                     this.w = (px2vp(new.width.px)??new.width.px).value
                     let lineH = this.textSize + this.lineSpace
-                    this.centerOffsetSize = Int64(floor((this.h - lineH) / 2.0 / lineH))
+                    if (lineH > 0.0 && this.h > 0.0) {
+                        var offsetSize = Int64(floor((this.h - lineH) / 2.0 / lineH))
+                        if (offsetSize < 0) {
+                            offsetSize = 0
+                        } else if (offsetSize > 200) {
+                            offsetSize = 200
+                        }
+                        this.centerOffsetSize = offsetSize
+                    }
                     if (let Some(currentLyric) <- this.currentLyric) {
                         this.loadData(currentLyric)
                     } else {
@@ -376,31 +385,45 @@ public class LyricView {
     }
 
     private func loadData(lyric: ?Lyric) {
-        this.currentLyric = lyric
-        if (this.w > 0.0 && this.h > 0.0) {
-            if (let Some(currentLyric) <- this.currentLyric) {
-                this.listAdapter.clear()
-                let lyricLines = currentLyric.getLyricList()
-                if(lyricLines.size > 0){
-                    let first = lyricLines[0].getBeginTime()
-                    for (i in 0..this.centerOffsetSize) {
-                        this.listAdapter.addData(LyricLine(" ", "", 0, first))
-                    }
-                    for (line in lyricLines) {
-                        this.listAdapter.addData(line)
-                    }
-                    let last = lyricLines[lyricLines.size - 1].getNextTime()
-                    for (i in 0..this.centerOffsetSize) {
-                        this.listAdapter.addData(LyricLine(" ", "", last + i, last + i))
-                    }
-                }
-            } else {
-                this.listAdapter.clear()
-            }
+        if (this.isLoadingData) {
+            return
         }
-        this.isLyricEmpty = this.listAdapter.isEmpty()
-        this.currentIndex = 0
-        this.animateToIndex(0)
+        this.isLoadingData = true
+        try {
+            this.currentLyric = lyric
+            if (this.w > 0.0 && this.h > 0.0) {
+                if (let Some(currentLyric) <- this.currentLyric) {
+                    this.listAdapter.clear(autoFlush: false)
+                    let lyricLines = currentLyric.getLyricList()
+                    if(lyricLines.size > 0){
+                        let newLines = ArrayList<LyricLine>()
+                        let first = lyricLines[0].getBeginTime()
+                        for (i in 0..this.centerOffsetSize) {
+                            newLines.add(LyricLine(" ", "", 0, first))
+                        }
+                        for (line in lyricLines) {
+                            newLines.add(line)
+                        }
+                        let last = lyricLines[lyricLines.size - 1].getNextTime()
+                        for (i in 0..this.centerOffsetSize) {
+                            newLines.add(LyricLine(" ", "", last + i, last + i))
+                        }
+                        this.listAdapter.addDataList(newLines.toArray(), autoFlush: false)
+                    }
+                    // Flush once per load instead of notifying for every line.
+                    this.listAdapter.notifyDataReload()
+                } else {
+                    this.listAdapter.clear()
+                }
+            }
+            this.isLyricEmpty = this.listAdapter.isEmpty()
+            this.currentIndex = 0
+            this.animateToIndex(0)
+        } finally {
+            // Always release the guard, otherwise a mid-load exception would make
+            // loadData a no-op forever.
+            this.isLoadingData = false
+        }
     }
 
     private func animateToIndex(index: Int64) {
