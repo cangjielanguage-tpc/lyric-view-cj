@@ -1,2 +1,8 @@
 {
+  "src": [
+    "EntryView",
+    "TestCase",
+    "LyricViewTestCase",
+    "TestLyricViewCase"
+  ]
 }

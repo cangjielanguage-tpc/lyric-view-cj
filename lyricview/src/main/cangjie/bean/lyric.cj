@@ -3,6 +3,16 @@
  */
 package lyricview.bean
 
+/**
+ * Parse status of the lyric, callers can check this instead of catching exceptions.
+ */
+public enum LyricParseStatus {
+    | Success
+    | Empty
+    | PartialFailure
+    | Failed
+}
+
 public class Lyric {
     private var artist: String = ""
     private var title: String = ""
@@ -10,6 +20,8 @@ public class Lyric {
     private var by: String = ""
     private var offset: Int64 = 0
     private var lyricList: ArrayList<LyricLine> = ArrayList<LyricLine>()
+    private var parseStatus: LyricParseStatus = LyricParseStatus.Success
+    private var failedLineCount: Int64 = 0
 
     protected init(){}
 
@@ -44,6 +56,22 @@ public class Lyric {
         return this.lyricList
     }
     public func setLyricList(lyricLines: ArrayList<LyricLine>): Unit {
+        // Copy into our list so later mutations to the caller's list don't affect
+        // internal state. This method is public; callers may pass a temporary list
+        // they continue to hold a reference to afterward.
+        this.lyricList.clear()
         this.lyricList.add(all: lyricLines);
+    }
+    public func getParseStatus(): LyricParseStatus {
+        return this.parseStatus
+    }
+    public func setParseStatus(status: LyricParseStatus): Unit {
+        this.parseStatus = status
+    }
+    public func getFailedLineCount(): Int64 {
+        return this.failedLineCount
+    }
+    public func setFailedLineCount(count: Int64): Unit {
+        this.failedLineCount = count
     }
 }
