@@ -3,6 +3,7 @@
     "EntryView",
     "TestCase",
     "LyricViewTestCase",
-    "TestLyricViewCase"
+    "TestLyricViewCase",
+    "TestSmokeLint"
   ]
 }

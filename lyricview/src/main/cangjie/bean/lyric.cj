@@ -1,6 +1,3 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- */
 package lyricview.bean
 
 /**
@@ -43,7 +40,7 @@ public class Lyric {
     public func getAlbum(): String {
         return this.album
     }
-    public func setTitle(title:String): Unit {
+    internal func setTitle(title: String): Unit {
         this.title = title
     }
     public func getBy(): String {
@@ -55,10 +52,10 @@ public class Lyric {
     public func getLyricList(): ArrayList<LyricLine> {
         return this.lyricList
     }
-    public func setLyricList(lyricLines: ArrayList<LyricLine>): Unit {
+    internal func setLyricList(lyricLines: ArrayList<LyricLine>): Unit {
         // Copy into our list so later mutations to the caller's list don't affect
-        // internal state. This method is public; callers may pass a temporary list
-        // they continue to hold a reference to afterward.
+        // internal state. This method is internal; external callers must go through
+        // LyricParser / FileParser which construct Lyric instances via the protected init.
         this.lyricList.clear()
         this.lyricList.add(all: lyricLines);
     }

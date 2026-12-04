@@ -1,6 +1,3 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- */
 package lyricview.view
 
 import ohos.state_macro_manage.*
@@ -322,9 +319,11 @@ public class LyricController {
     }
 
     /**
-     * Stop lyrics scrolling and release the timer. Call it when the view disappears.
+     * Stop lyrics scrolling and release the timer. Called internally when the view
+     * disappears. Internal to the lyricview.view package; external consumers should stop
+     * scrolling via the Timer returned by lyricsScrolling (Timer.cancel).
      */
-    public func stopScrolling(): Unit {
+    internal func stopScrolling(): Unit {
         this.cancelScrollingTimer()
     }
 
