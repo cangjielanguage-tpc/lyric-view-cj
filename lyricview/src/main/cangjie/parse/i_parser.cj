@@ -1,9 +1,7 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- */
 package lyricview.parse
 
-public interface IParser {
-    public func parse(source: String, abilityContext!: ?AbilityContext): Lyric
-
+// Pure-text lyric parser contract. FileParser needs an AbilityContext to read
+// rawfile resources, so it does not implement this interface.
+internal interface IParser {
+    func parse(source: String): Lyric
 }

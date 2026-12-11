@@ -1,6 +1,3 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- */
 package lyricview.parse
 
 public class LyricParser <: IParser {
@@ -10,7 +7,7 @@ public class LyricParser <: IParser {
     private static let MAX_OFFSET_MILLIS = 3600000
 
     // [ti:镜听][ar:刀郎][al:山歌寥哉][by:刀郎音乐工作室][offset:0][00:00.00]作词：刀郎[00:01.50]作曲：刀郎[00:03.20]制作人：刀郎[00:05.80]编曲：刀郎[00:08.30][00:19.00]因为梦没有留下种子镜光嘲笑她的发丝
-    public func parse(source: String, abilityContext!: ?AbilityContext = Option<AbilityContext>.None): Lyric {
+    public func parse(source: String): Lyric {
         if(source.isEmpty()) {
             Hilog.error(0x000000,"lyric","The lyrics are empty!")
             let result = Lyric()

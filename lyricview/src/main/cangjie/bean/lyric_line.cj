@@ -1,6 +1,3 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- */
 package lyricview.bean
 
 public open class LyricLine {
@@ -9,7 +6,7 @@ public open class LyricLine {
     var beginTime: Int64 = 0
     var nextTime : Int64 = 0
 
-    public LyricLine(){}
+    protected LyricLine(){}
 
     /**
      * @param text The text of lyric line.

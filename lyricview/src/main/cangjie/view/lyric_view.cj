@@ -1,6 +1,3 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- */
 package lyricview.view
 
 internal import ohos.base.LengthProp
@@ -21,7 +18,7 @@ let LIST_ITEM_VERTICAL_PADDING: Int64 = 16
 
 @Component
 public class LyricView {
-    var listAdapter: LyricLineDataSource = LyricLineDataSource(ArrayList<LyricLine>())
+    internal var listAdapter: LyricLineDataSource = LyricLineDataSource(ArrayList<LyricLine>())
     @State
     var controller: LyricController = LyricController()
     @State
@@ -35,7 +32,7 @@ public class LyricView {
     @State
     var onSeekAction: (position: Int64) -> Bool = {_ => false}
     private var currentLyric: Option<Lyric> = None
-    var scroller: Scroller = Scroller()
+    internal var scroller: Scroller = Scroller()
     @State
     var w: Float64 = 0.0 // the width of this view.
     @State
@@ -67,7 +64,7 @@ public class LyricView {
     @State
     var isUserTouching: Bool = false
 
-    var centerOffsetSize: Int64 = 0
+    internal var centerOffsetSize: Int64 = 0
     @State
     var seekPosition: Int64 = -1
     @State
@@ -79,7 +76,7 @@ public class LyricView {
     @State
     var isLoadingData: Bool = false
     private var loadTimeout: ?Timer = None
-    var appResource: String = "";
+    internal var appResource: String = ""
     @State
     var mFromUserTouch = false
 

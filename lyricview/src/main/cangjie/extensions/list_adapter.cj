@@ -1,13 +1,10 @@
-/*
- * Copyright (c) Huawei Technologies Co., Ltd. 2025-2025. All rights reserved.
- */
 package lyricview.extensions
 import ohos.hilog.Hilog
 
 public class LyricLineDataSource <: IDataSource<LyricLine> {
     public LyricLineDataSource(let data_: ArrayList<LyricLine>) {}
 
-    public var listenerOp: Option<DataChangeListener> = None
+    internal var listenerOp: Option<DataChangeListener> = None
 
     public func totalCount(): Int64 {
         return data_.size
@@ -33,18 +30,18 @@ public class LyricLineDataSource <: IDataSource<LyricLine> {
         return data_[index]
     }
 
-    public func getLyricLineData(): ArrayList<LyricLine> {
+    internal func getLyricLineData(): ArrayList<LyricLine> {
         return data_
     }
 
-    public func addData(data: LyricLine, autoFlush!: Bool = true): Unit {
+    internal func addData(data: LyricLine, autoFlush!: Bool = true): Unit {
         data_.add(data)
         if (autoFlush) {
             this.notifyDataAdd(this.data_.size - 1)
         }
     }
 
-    public func addDataWithIndex(data: LyricLine, index: Int64, autoFlush!: Bool = true): Unit {
+    internal func addDataWithIndex(data: LyricLine, index: Int64, autoFlush!: Bool = true): Unit {
         data_.add(data, at: index)
         if (autoFlush) {
             this.notifyDataAdd(index)
@@ -67,7 +64,7 @@ public class LyricLineDataSource <: IDataSource<LyricLine> {
         }
     }
 
-    public func removeData(data: LyricLine, autoFlush!: Bool = true): Unit {
+    internal func removeData(data: LyricLine, autoFlush!: Bool = true): Unit {
         if (this.data_.size <= 0) {
             return
         }
@@ -113,7 +110,7 @@ public class LyricLineDataSource <: IDataSource<LyricLine> {
         listenerOp = listener
     }
 
-    public func onUnregisterDataChangeListener(listener: DataChangeListener): Unit {
+    public func onUnregisterDataChangeListener(_: DataChangeListener): Unit {
         listenerOp = None
     }
 }
